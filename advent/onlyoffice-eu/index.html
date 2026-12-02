@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ONLYOFFICE Advent Calendar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html{overflow-y:scroll}
+body{font-family:'Open Sans',sans-serif;color:#333;background:#fff;overflow-x:hidden}
+#viewport{width:100%;overflow:hidden}
+.wrap{width:1680px;transform-origin:0 0}
+/* 1. header */
+.header{height:72px;padding:0 240px;display:flex;align-items:center;background:#fff}
+.header .logo{width:129px;height:24px;display:block}
+.header nav{display:flex;gap:24px;margin:0 auto;padding:0 32px}
+.header nav a{font-size:14px;font-weight:600;color:#444;text-decoration:none}
+.header .icons{height:36px;width:auto;display:block}
+/* 2. hero */
+.hero{min-height:960px;padding:132px 0 112px;background:#231941 url(assets/gif/hero-bg.gif) center/cover no-repeat;display:flex;flex-direction:column;align-items:center}
+.hero h1{font-size:60px;font-weight:700;line-height:60px;color:#fff;margin-bottom:58px}
+.hero h1 span{color:#FF6F3D}
+.grid{display:grid;grid-template-columns:repeat(6,153px);grid-auto-rows:153px}
+.cube{width:154px;height:154px;perspective:800px;cursor:pointer}
+.inner{position:relative;width:100%;height:100%;transition:transform .6s;transform-style:preserve-3d}
+.cube.flipped .inner{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;overflow:hidden}
+.face .bg{width:154px;height:154px;display:block}
+.front{border:1px solid #0E4057}
+.front .bg{margin:-1px;filter:brightness(.6);transition:filter .3s}
+.num{position:absolute;left:50%;top:50%;height:56px;width:auto;transform:translate(-50%,-50%);transition:opacity .3s}
+.cube:not(.flipped):hover .front .bg{filter:none}
+.cube:not(.flipped):hover .num{opacity:0}
+.back{transform:rotateY(180deg)}
+.cube.flipped{cursor:default}
+img{pointer-events:none;-webkit-user-drag:none;-webkit-touch-callout:none}
+#grid,.popup img,.header img{-webkit-user-select:none;user-select:none}
+/* popup */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:10}
+.overlay.open{display:flex}
+.popup{position:relative;width:min(460px,94vw);background:#fff;padding:10px 40px 32px;display:flex;flex-direction:column;gap:4px}
+.popup img{display:block;max-width:100%;height:auto;margin:0 auto}
+.close{position:absolute;top:-16px;right:-16px;width:32px;height:32px;border-radius:50%;border:0;background:#fff;color:#333;font-size:20px;line-height:32px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+/* 3. rules */
+.rules{padding:112px 470px 0}
+.title{display:flex;align-items:flex-end;justify-content:center}
+.title img{width:53px;height:64px;display:block}
+.title h2{margin-left:32px;margin-bottom:9px;font-size:32px;font-weight:700;color:#333;line-height:1.2}
+.title h2 span{color:#FF6F3D}
+.lead{margin-top:42px;text-align:center;font-size:16px;color:#333}
+.lead b{font-weight:700}
+.text{margin-top:42px;width:738px;font-size:16px;line-height:1.5}
+.text p+p{margin-top:22px}
+.frame{position:relative;margin-top:42px;width:738px;height:128px;padding:10px 30px 10px 33px;display:flex;flex-direction:column;gap:22px}
+.frame:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:#FF6F3D;border-radius:2px 0 0 2px}
+.frame img{width:40px;height:40px;display:block;flex:none}
+.frame p{width:674px;font-size:16px;line-height:1.5}
+.btn{display:flex;align-items:center;justify-content:center;margin:42px auto 0;width:226px;height:56px;border-radius:6px;background:#FF6F3D;color:#fff;font:600 16px 'Open Sans',sans-serif;border:0;cursor:pointer;text-decoration:none}
+.greeting{display:block;width:738px;height:144px;margin-top:42px}
+.footer{margin-top:112px;background:#333;padding:32px 0;display:flex;justify-content:center}
+.back-btn{color:#fff;font-size:16px;font-weight:600;text-decoration:none;border:1px solid #fff;border-radius:6px;padding:12px 24px}
+</style>
+</head>
+<body>
+<div id="viewport"><div class="wrap" id="stage">
+  <header class="header">
+    <img class="logo" src="assets/svg/logo.svg" alt="ONLYOFFICE">
+    <nav><a href="#">Products</a><a href="#">Enterprise</a><a href="#">Developers</a><a href="#">Pricing</a><a href="#">Partners</a><a href="#">Resources</a></nav>
+    <img class="icons" src="assets/svg/header-icons.svg" alt="">
+  </header>
+
+  <section class="hero">
+    <h1><span>ONLYOFFICE</span> Advent Calendar</h1>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <section class="rules">
+    <div class="title"><img src="assets/svg/puzzle-icon.svg" alt=""><h2>New Year Puzzle <span>Rules</span></h2></div>
+    <p class="lead">Welcome to <b>the ONLYOFFICE New Year Puzzle!</b></p>
+    <div class="text">
+      <p>We’ve prepared a month full of festive fun, exciting activities, valuable gifts, and surprises just for you!</p>
+      <p>This year, you can collect a special puzzle. Answer 12 questions about ONLYOFFICE products, and each correct answer will unlock one block of the puzzle. Piece by piece, you’ll watch the puzzle come to life, and along the way, enjoy generous discounts, giveaways, and special gifts.</p>
+      <p>Complete the entire puzzle, and a truly valuable surprise awaits!</p>
+    </div>
+    <div class="frame">
+      <img src="assets/svg/remember-icon.svg" alt="">
+      <p>Remember: to unlock each block, you must visit the New Year Puzzle daily and complete all the tasks. Don’t forget to set a reminder!</p>
+    </div>
+    <a class="btn" href="#" id="reminder">Set your reminder now</a>
+    <img class="greeting" src="assets/svg/greeting.svg" alt="">
+  </section>
+
+  <footer class="footer">
+    <!-- Ссылка на портфолио: поменяйте PORTFOLIO_URL в скрипте ниже -->
+    <a class="back-btn" id="back" href="#">← Вернуться назад</a>
+  </footer>
+</div></div>
+
+<div class="overlay" id="overlay">
+  <div class="popup" id="popup">
+    <button class="close" id="close" aria-label="Close">×</button>
+    <img src="assets/popup/popup-top.gif" alt=""><img id="pPng" alt="">
+  </div>
+</div>
+
+<script>
+// ===== Настройки =====
+const PORTFOLIO_URL = "../../index.html?type=advent&brand=onlyoffice#advent-eu";            // например "/portfolio/" ; пусто = history.back()
+const REMINDER_URL  = "#";           // ссылка/календарь для кнопки напоминания
+const TOTAL = 24;                    // 6 x 4
+const IMG_EXT = "png";               // "png" или "jpg" для картинок после переворота
+
+const pad = n => String(n).padStart(2, "0");
+// Состояние НЕ сохраняется: при каждой загрузке страницы всё начинается сначала.
+// Чистим то, что могла записать прошлая версия.
+try { localStorage.removeItem("advent-opened"); } catch (e) {}
+document.cookie = "advent-opened=; max-age=0; path=/";
+
+const grid = document.getElementById("grid");
+const overlay = document.getElementById("overlay");
+let current = null;
+
+for (let i = 1; i <= TOTAL; i++) {
+  const n = pad(i), c = document.createElement("div");
+  c.className = "cube";
+  c.innerHTML = `<div class="inner">
+    <div class="face front"><img class="bg" src="assets/gif/cells/${n}.gif" alt=""><img class="num" src="assets/img/numbers/${n}.png" alt=""></div>
+    <div class="face back"><img class="bg" src="assets/img/cells/${n}.${IMG_EXT}" alt=""></div></div>`;
+  c.addEventListener("click", () => { if (!c.classList.contains("flipped")) openPopup(c, n); });
+  grid.appendChild(c);
+}
+
+
+function openPopup(cube, n) {
+  current = { cube, n };
+  document.getElementById("pPng").src = `assets/popup/png/${n}.png`;
+  overlay.classList.add("open");
+}
+function closePopup() {
+  if (!current) return;
+  overlay.classList.remove("open");
+  const { cube, n } = current; current = null;
+  setTimeout(() => cube.classList.add("flipped"), 150);
+}
+document.getElementById("close").onclick = closePopup;
+overlay.addEventListener("click", e => { if (e.target === overlay) closePopup(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closePopup(); });
+
+// Масштабирование под ширину экрана (до x2)
+const stage = document.getElementById("stage"), vp = document.getElementById("viewport");
+function fit() {
+  const k = Math.min(document.documentElement.clientWidth / 1680, 2);
+  stage.style.transform = "scale(" + k + ")";
+  vp.style.height = stage.offsetHeight * k + "px";
+}
+fit();
+addEventListener("resize", fit);
+addEventListener("load", fit);
+if (window.ResizeObserver) new ResizeObserver(fit).observe(stage);
+
+// Защита картинок и гифок от сохранения (текст остаётся доступным для выделения)
+const isMedia = t => t.closest && t.closest("img, .cube, .popup, .hero");
+document.addEventListener("contextmenu", e => { if (isMedia(e.target)) e.preventDefault(); });
+document.addEventListener("dragstart", e => { if (isMedia(e.target)) e.preventDefault(); });
+document.addEventListener("keydown", e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") e.preventDefault();
+});
+
+document.getElementById("reminder").href = REMINDER_URL;
+document.getElementById("back").addEventListener("click", e => {
+  e.preventDefault();
+  PORTFOLIO_URL ? (location.href = PORTFOLIO_URL) : history.back();
+});
+</script>
+</body>
+</html>
