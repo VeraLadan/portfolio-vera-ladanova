@@ -678,7 +678,20 @@ html[data-theme="dark"] .hs-tag.t2{--tg:#ECECF2}
 .series__slide--next img,
 .series__slide--next video{display:none}
 
-/* ===== Плитка-заглушка, пока серия загружается ===== */
-.series.is-loading{background:var(--lilac);border-radius:20px;cursor:default;pointer-events:none;
-  animation:seriesPulse 1.2s ease-in-out infinite alternate}
-@keyframes seriesPulse{from{opacity:.55}to{opacity:1}}
+/* ===== Скелетоны: мерцающая плашка вместо картинки, пока она загружается ===== */
+:root{--sk-base:var(--lilac);--sk-hi:rgba(255,255,255,.6)}
+html[data-theme="dark"]{--sk-hi:rgba(255,255,255,.09)}
+.is-skeleton::before,.series.is-loading::before{
+  content:"";position:absolute;inset:0;z-index:5;pointer-events:none;border-radius:inherit;
+  background-color:var(--sk-base);
+  background-image:linear-gradient(100deg,transparent 25%,var(--sk-hi) 50%,transparent 75%);
+  background-size:250% 100%;background-repeat:no-repeat;
+  animation:skShimmer 1.6s ease-in-out infinite}
+@keyframes skShimmer{from{background-position:130% 0}to{background-position:-30% 0}}
+.preview__img.is-skeleton,.about__photo.is-skeleton{position:relative}
+.lightbox__scroll.is-skeleton{position:relative;min-height:260px}
+.is-skeleton .card__plus,.is-skeleton .series__count{opacity:0}
+.sk-in{animation:skIn .45s ease}
+@keyframes skIn{from{opacity:0}to{opacity:1}}
+.series.is-loading{border-radius:20px;cursor:default;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.is-skeleton::before,.series.is-loading::before{animation:none}.sk-in{animation:none}}
