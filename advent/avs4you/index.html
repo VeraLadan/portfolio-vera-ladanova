@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AVS4YOU Advent Calendar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&family=Poppins:wght@800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="stage-wrap" id="stageWrap">
+<div class="stage" id="stage">
+
+  <!-- 1. ШАПКА 1940×64 -->
+  <header class="header">
+    <a class="header__logo" href="#"><img src="assets/svg/logo.svg" width="69" height="40" alt="Logo"></a>
+    <nav class="header__nav">
+      <a href="#">VIDEO SOFTWARE</a>
+      <a href="#">AUDIO SOFTWARE</a>
+      <a href="#">FREE SOFTWARE</a>
+      <a href="#">DOWNLOAD</a>
+      <a href="#">BUY NOW</a>
+      <a href="#">HELP CENTER</a>
+    </nav>
+    <!-- Переключатель языка (справа, симметрично логотипу: отступ 200) -->
+    <button class="header__lang" type="button" aria-label="Language: English">
+      <svg class="lang__globe" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="10.3"/>
+        <ellipse cx="12" cy="12" rx="4.6" ry="10.3"/>
+        <path d="M12 1.7v20.6M1.7 12h20.6M3.2 6.6h17.6M3.2 17.4h17.6"/>
+      </svg>
+      <span class="lang__text">ENGLISH</span>
+      <svg class="lang__arrow" width="9" height="6" viewBox="0 0 12 8" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M1.5 1.5L6 6l4.5-4.5"/>
+      </svg>
+    </button>
+  </header>
+
+  <!-- 2. HERO 1920×1166 -->
+  <main class="hero">
+    <img class="hero__bg" src="assets/gifs/background.gif" alt="" onerror="this.remove()">
+    <img class="hero__plate" src="assets/svg/top-plate.svg" alt="" onerror="this.remove()">
+
+    <div class="hero__content">
+      <h1 class="hero__title">Join the 24 Days of Magic<br>Christmas Countdown with AVS4YOU!</h1>
+      <p class="hero__sub">Unwrap daily surprises, gifts, and exclusive discounts up to 100% off!</p>
+
+      <div class="grid-wrap">
+        <!-- СЕТКА 6×4, ячейки 160×160, gap 20 -->
+        <div class="grid" id="grid">
+        <button class="day day--white" type="button" data-day="1" aria-label="Day 1">
+          <img class="day__gif" alt="">
+          <span class="day__num">1</span>
+        </button>
+        <button class="day day--green" type="button" data-day="2" aria-label="Day 2">
+          <img class="day__gif" alt="">
+          <span class="day__num">2</span>
+        </button>
+        <button class="day day--white" type="button" data-day="3" aria-label="Day 3">
+          <img class="day__gif" alt="">
+          <span class="day__num">3</span>
+        </button>
+        <button class="day day--green" type="button" data-day="4" aria-label="Day 4">
+          <img class="day__gif" alt="">
+          <span class="day__num">4</span>
+        </button>
+        <button class="day day--red" type="button" data-day="5" aria-label="Day 5">
+          <img class="day__gif" alt="">
+          <span class="day__num">5</span>
+        </button>
+        <button class="day day--white" type="button" data-day="6" aria-label="Day 6">
+          <img class="day__gif" alt="">
+          <span class="day__num">6</span>
+        </button>
+        <button class="day day--red" type="button" data-day="7" aria-label="Day 7">
+          <img class="day__gif" alt="">
+          <span class="day__num">7</span>
+        </button>
+        <button class="day day--green" type="button" data-day="8" aria-label="Day 8">
+          <img class="day__gif" alt="">
+          <span class="day__num">8</span>
+        </button>
+        <button class="day day--red" type="button" data-day="9" aria-label="Day 9">
+          <img class="day__gif" alt="">
+          <span class="day__num">9</span>
+        </button>
+        <button class="day day--white" type="button" data-day="10" aria-label="Day 10">
+          <img class="day__gif" alt="">
+          <span class="day__num">10</span>
+        </button>
+        <button class="day day--green" type="button" data-day="11" aria-label="Day 11">
+          <img class="day__gif" alt="">
+          <span class="day__num">11</span>
+        </button>
+        <button class="day day--white" type="button" data-day="12" aria-label="Day 12">
+          <img class="day__gif" alt="">
+          <span class="day__num">12</span>
+        </button>
+        <button class="day day--green" type="button" data-day="13" aria-label="Day 13">
+          <img class="day__gif" alt="">
+          <span class="day__num">13</span>
+        </button>
+        <button class="day day--white" type="button" data-day="14" aria-label="Day 14">
+          <img class="day__gif" alt="">
+          <span class="day__num">14</span>
+        </button>
+        <button class="day day--white" type="button" data-day="15" aria-label="Day 15">
+          <img class="day__gif" alt="">
+          <span class="day__num">15</span>
+        </button>
+        <button class="day day--red" type="button" data-day="16" aria-label="Day 16">
+          <img class="day__gif" alt="">
+          <span class="day__num">16</span>
+        </button>
+        <button class="day day--white" type="button" data-day="17" aria-label="Day 17">
+          <img class="day__gif" alt="">
+          <span class="day__num">17</span>
+        </button>
+        <button class="day day--red" type="button" data-day="18" aria-label="Day 18">
+          <img class="day__gif" alt="">
+          <span class="day__num">18</span>
+        </button>
+        <button class="day day--white" type="button" data-day="19" aria-label="Day 19">
+          <img class="day__gif" alt="">
+          <span class="day__num">19</span>
+        </button>
+        <button class="day day--green" type="button" data-day="20" aria-label="Day 20">
+          <img class="day__gif" alt="">
+          <span class="day__num">20</span>
+        </button>
+        <button class="day day--green" type="button" data-day="21" aria-label="Day 21">
+          <img class="day__gif" alt="">
+          <span class="day__num">21</span>
+        </button>
+        <button class="day day--white" type="button" data-day="22" aria-label="Day 22">
+          <img class="day__gif" alt="">
+          <span class="day__num">22</span>
+        </button>
+        <button class="day day--green" type="button" data-day="23" aria-label="Day 23">
+          <img class="day__gif" alt="">
+          <span class="day__num">23</span>
+        </button>
+        <button class="day day--red" type="button" data-day="24" aria-label="Day 24">
+          <img class="day__gif" alt="">
+          <span class="day__num">24</span>
+        </button>
+        </div>
+
+        <!-- POP UP 504×504 по центру сетки -->
+        <div class="popup" id="popup" role="dialog" aria-modal="true" aria-label="Day content" aria-hidden="true">
+          <div class="popup__body">
+            <img class="popup__img" id="popupImg" alt="">
+            <div class="popup__fallback" id="popupFallback"></div>
+          </div>
+          <!-- Крестик снаружи, по диагонали от правого верхнего угла -->
+          <button class="popup__close" id="popupClose" type="button" aria-label="Close">
+            <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1l10 10M11 1L1 11" stroke="#0D271B" stroke-width="2" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ФУТЕР: фон как у шапки, кнопка по центру. Впишите ссылку на портфолио в href -->
+  <footer class="footer">
+    <a class="back-btn" href="../../index.html?type=advent&brand=avs4you#advent-avs">Вернуться к портфолио</a>
+  </footer>
+
+</div>
+</div>
+
+<script src="script.js"></script>
+<script src="portfolio-bridge.js"></script>
+</body>
+</html>
