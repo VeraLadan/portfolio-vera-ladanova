@@ -677,3 +677,8 @@ html[data-theme="dark"] .hs-tag.t2{--tg:#ECECF2}
 .series__slide--next{opacity:1;background:transparent;border:1px solid var(--frame)}
 .series__slide--next img,
 .series__slide--next video{display:none}
+
+/* ===== Плитка-заглушка, пока серия загружается ===== */
+.series.is-loading{background:var(--lilac);border-radius:20px;cursor:default;pointer-events:none;
+  animation:seriesPulse 1.2s ease-in-out infinite alternate}
+@keyframes seriesPulse{from{opacity:.55}to{opacity:1}}
