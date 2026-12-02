@@ -16,7 +16,7 @@ const GALLERIES = {
   'pres':            { type: 'series',   // презентации и шаблоны: серии-папки series-1, series-2 … (картинки и/или видео)
                        folders: 'assets/images/presentations/series-', phRatio: 1.78, placeholders: 3 },
   'illu-guides':     { type: 'series',   // гайды AVS4YOU: каждая серия — своя папка series-1, series-2 … (новые папки подхватываются сами)
-                       folders: 'assets/images/guides/series-', phRatio: 1.6, placeholders: 3 },
+                       folders: 'assets/images/guides/series-', phRatio: 1.6, placeholders: 3, video: false },
   'illu-avs4you':    { type: 'grid',     dir: 'assets/images/illustrations-avs4you',    size: [900, 542], placeholders: 12 }
 };
 
@@ -379,7 +379,7 @@ function placeholder(w, h, label, light) {
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }
 // Загрузка картинки с перебором форматов: path.jpg → .jpeg → .png → .webp (если у path есть расширение — берём как есть)
-const IMG_EXTS = ['jpg', 'jpeg', 'png', 'webp'];
+const IMG_EXTS = ['webp', 'jpg', 'jpeg', 'png'];
 function loadImage(img, path, onFail) {
   const list = /\.[a-z0-9]{3,4}$/i.test(path) ? [path] : IMG_EXTS.map(e => `${path}.${e}`);
   let k = 0;
@@ -484,11 +484,12 @@ function addEdgeArrows(root, view, stepFn) {
 // Число картинок в серии не ограничено: 2, 10, 12 и больше. Возвращает найденные по порядку: [{src, w, h}]
 const VIDEO_EXTS = ['mp4', 'webm'];
 // Пробуем path.jpg/.jpeg/.png/.webp, затем path.mp4/.webm. Возвращает {src, w, h, type} или null
-function probeMedia(path) {
+function probeMedia(path, video) {
   return new Promise(res => {
     const im = new Image();
     im.addEventListener('load', () => res({ src: im.src, w: im.naturalWidth, h: im.naturalHeight, type: 'image' }), { once: true });
     loadImage(im, path, () => {
+      if (video === false) return res(null);   // видео в этой галерее не бывает — лишних запросов не делаем
       const v = document.createElement('video');
       v.preload = 'metadata'; v.muted = true;
       let k = 0;
@@ -499,12 +500,50 @@ function probeMedia(path) {
     });
   });
 }
+// Быстрая проверка наличия файла БЕЗ скачивания (запрос HEAD). Раньше каждая картинка серии скачивалась целиком только ради проверки.
+// При открытии файла двойным щелчком (file://) fetch недоступен — тогда работает прежний перебор через Image.
+const FAST = location.protocol !== 'file:' && typeof fetch === 'function';
+const exists = u => fetch(u, { method: 'HEAD' })
+  .then(r => r.ok && !/text\/html/i.test(r.headers.get('content-type') || ''))
+  .catch(() => false);
+async function probeLight(path, video) {
+  const first = `${path}.${IMG_EXTS[0]}`;                       // webp — самый частый случай: один запрос
+  if (await exists(first)) return { src: first, w: 0, h: 0, type: 'image' };
+  const cand = IMG_EXTS.slice(1).map(e => [`${path}.${e}`, 'image'])
+    .concat(video === false ? [] : VIDEO_EXTS.map(e => [`${path}.${e}`, 'video']));
+  const ok = await Promise.all(cand.map(c => exists(c[0])));
+  const i = ok.indexOf(true);
+  return i < 0 ? null : { src: cand[i][0], w: 0, h: 0, type: cand[i][1] };
+}
+const probeAny = (path, video) => FAST ? probeLight(path, video) : probeMedia(path, video);
+// узнать размеры одного файла (нужны, чтобы задать пропорции серии)
+function measure(sl) {
+  return new Promise(res => {
+    if (!sl || sl.w) return res(sl);
+    if (sl.type === 'video') {
+      const v = document.createElement('video'); v.preload = 'metadata'; v.muted = true;
+      v.onloadedmetadata = () => { sl.w = v.videoWidth; sl.h = v.videoHeight; res(sl); };
+      v.onerror = () => res(sl); v.src = sl.src;
+    } else {
+      const im = new Image();
+      im.onload = () => { sl.w = im.naturalWidth; sl.h = im.naturalHeight; res(sl); };
+      im.onerror = () => res(sl); im.src = sl.src;
+    }
+  });
+}
+// у всех слайдов серии те же пропорции, что у первого
+function spreadSize(list) {
+  const f = list[0];
+  if (f && f.w) list.forEach(x => { if (!x.w) { x.w = f.w; x.h = f.h; } });
+}
+const measureSlides = list => measure(list[0]).then(() => spreadSize(list));
+
 // Ищем в папке серии файлы 01, 02, 03 … (картинки или видео) пачками по 10, пока в очередной пачке что-то находится.
 // Число файлов в серии не ограничено. Возвращает найденные по порядку: [{src, w, h, type}]
-async function probeSeries(dir) {
+async function probeSeries(dir, video) {
   const found = [];
   for (let n = 1; n < 400; n += 10) {
-    const batch = await Promise.all(Array.from({ length: 10 }, (_, k) => probeMedia(`${dir}/${pad2(n + k)}`)));
+    const batch = await Promise.all(Array.from({ length: 10 }, (_, k) => probeAny(`${dir}/${pad2(n + k)}`, video)));
     const ok = batch.filter(Boolean);
     if (!ok.length) break;
     found.push(...ok);
@@ -513,19 +552,28 @@ async function probeSeries(dir) {
 }
 
 // обложка серии: файл 00 (картинка или видео). Если он есть — превью 384×240 показывает его, а по клику открывается серия с 01
-const probeCover = dir => probeMedia(`${dir}/00`);
+const probeCover = (dir, video) => probeAny(`${dir}/00`, video);
 
 // есть ли в папке первая картинка (01) — для автопоиска серий-папок
-function hasImage(dir) {
-  return Promise.all([probeMedia(`${dir}/01`), probeMedia(`${dir}/00`)]).then(r => r.some(Boolean));
+function hasImage(dir, video) {
+  return Promise.all([probeAny(`${dir}/01`, video), probeAny(`${dir}/00`, video)]).then(r => r.some(Boolean));
 }
-// ищем папки prefix1, prefix2, prefix3 … пока не встретятся 2 пустые подряд
-async function discoverFolders(prefix) {
+// ищем папки prefix1, prefix2, prefix3 … пока не встретятся 2 пустые подряд (проверяем по 8 папок одновременно)
+async function discoverFolders(prefix, video) {
   const out = []; let miss = 0;
-  for (let k = 1; k <= 60 && miss < 2; k++) {
-    if (await hasImage(prefix + k)) { out.push(prefix + k); miss = 0; } else miss++;
+  for (let start = 1; start <= 60 && miss < 2; start += 8) {
+    const res = await Promise.all(Array.from({ length: 8 }, (_, i) => hasImage(prefix + (start + i), video)));
+    for (let i = 0; i < res.length && miss < 2; i++) {
+      if (res[i]) { out.push(prefix + (start + i)); miss = 0; } else miss++;
+    }
   }
   return out;
+}
+// данные одной серии: слайды + обложка (проверяются одновременно)
+async function loadSeriesData(dir, video) {
+  const [slides, cover] = await Promise.all([probeSeries(dir, video), probeCover(dir, video)]);
+  if (!cover && slides[0]) { await measure(slides[0]); spreadSize(slides); }   // без обложки первая картинка задаёт ширину карточки
+  return { slides, cover };
 }
 const clampR = r => Math.min(4, Math.max(0.25, r || 1));
 // для просмотра: у каждой картинки своя пропорция
@@ -560,14 +608,14 @@ function buildSeries(el, slides, ratio, cover) {
   };
   const first = mk(hasCover ? cover : slides[0], 'series__slide--first');
   const list = slides.length ? slides : [cover];
-  const open = () => openSeries(viewSlides(list, ratio), 0);
+  const open = () => measureSlides(list).then(() => openSeries(viewSlides(list, ratio), 0));
   first.appendChild(makePlus(open));
   if (slides.length > (hasCover ? 0 : 1)) {
     const c = document.createElement('span');
     c.className = 'series__count'; c.textContent = hasCover ? String(slides.length) : `1 / ${slides.length}`;
     first.appendChild(c);
   }
-  if (peek) el.appendChild(mk(peek, 'series__slide--next'));
+  if (peek) { const nx = document.createElement('div'); nx.className = 'series__slide series__slide--next'; el.appendChild(nx); }   // линия за обложкой: картинку не грузим
   el.appendChild(first);
   el.addEventListener('click', open);
 }
@@ -587,19 +635,26 @@ function initSeries(root, cfg) {
   addEdgeArrows(root, view, stepFn);
 
   (async () => {
+    const mkTile = () => {                    // пустая плитка-заглушка нужного размера: вкладка не выглядит пустой
+      const el = document.createElement('div'); el.className = 'series is-loading';
+      el.style.setProperty('--r', cfg.phRatio || 1); box.appendChild(el); return el;
+    };
+    const tmp = cfg.folders ? Array.from({ length: cfg.placeholders || 3 }, mkTile) : [];
     // список серий: фиксированный (series) или найденный по папкам series-1, series-2 … (folders)
-    const list = cfg.folders ? (await discoverFolders(cfg.folders)).map(d => ({ dir: d, auto: true })) : cfg.series;
-    const results = await Promise.all(list.map(s => probeSeries(s.dir)));
-    const covers = await Promise.all(list.map(s => probeCover(s.dir)));
+    const list = cfg.folders ? (await discoverFolders(cfg.folders, cfg.video)).map(d => ({ dir: d, auto: true })) : cfg.series;
+    tmp.forEach(t => t.remove());
+    const els = list.map(mkTile);
     let found = 0;
-    list.forEach((s, k) => {
-      const slides = results[k], cover = covers[k];
-      if (!slides.length && !cover) return;
-      const ref = slides[0] || cover;
-      const el = document.createElement('div'); el.className = 'series'; box.appendChild(el);
+    // каждая серия появляется, как только она готова (не ждём остальные)
+    await Promise.all(list.map(async (s, k) => {
+      const { slides, cover } = await loadSeriesData(s.dir, cfg.video);
+      const el = els[k];
+      el.classList.remove('is-loading'); el.style.removeProperty('--r');
+      if (!slides.length && !cover) { el.remove(); return; }
+      const ref = cover || slides[0];
       buildSeries(el, slides, s.auto ? clampR(ref.w / ref.h) : 1, cover);
-      found++;
-    });
+      found++; update();
+    }));
     if (!found) {                            // папки пусты — показываем заглушки
       const n = cfg.folders ? (cfg.placeholders || 3) : cfg.series.length;
       for (let k = 0; k < n; k++) {
@@ -617,7 +672,7 @@ function initSeries(root, cfg) {
 async function initSlot(slot) {
   if (slot.dataset.ready) return;
   slot.dataset.ready = '1';
-  const [slides, cover] = await Promise.all([probeSeries(slot.dataset.seriesDir), probeCover(slot.dataset.seriesDir)]);
+  const { slides, cover } = await loadSeriesData(slot.dataset.seriesDir);
   const el = document.createElement('div'); el.className = 'series'; slot.appendChild(el);
   const ref = slides[0] || cover;
   if (ref) buildSeries(el, slides, clampR(ref.w / ref.h), cover);
