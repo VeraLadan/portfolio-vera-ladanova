@@ -199,3 +199,13 @@ body{font-family:'Open Sans',sans-serif;overflow-x:hidden}
   .day.is-glow{animation:none}
   .popup,.popup.is-open{transition:none}
 }
+
+/* ===== Защита изображений от копирования ===== */
+img,video,.day,.popup{
+  -webkit-user-select:none;user-select:none;
+  -webkit-touch-callout:none;        /* iOS: нет меню при долгом нажатии */
+  -webkit-user-drag:none;
+}
+img{pointer-events:none}             /* картинка не реагирует на мышь: нет «Сохранить как…» и перетаскивания */
+/* Прозрачный слой поверх картинки в pop up: при попытке сохранить достанется пустой слой */
+.popup__body::after{content:"";position:absolute;inset:0;z-index:1}
