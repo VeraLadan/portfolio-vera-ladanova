@@ -378,6 +378,14 @@ function placeholder(w, h, label, light) {
     `<text x="50%" y="50%" fill="${c[2]}" font-family="Arial" font-size="20" text-anchor="middle">${label}</text></svg>`;
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }
+// Скелетон: пока картинка грузится, на её месте мерцающая плашка (стили .is-skeleton в style.css); когда картинка загрузилась — плавно проявляется
+function skeleton(box, img) {
+  if (!box || !img) return;
+  box.classList.add('is-skeleton');
+  const done = () => { box.classList.remove('is-skeleton'); img.classList.add('sk-in'); };
+  img.addEventListener('load', done, { once: true });
+  if (img.complete && img.naturalWidth) done();
+}
 // Загрузка картинки с перебором форматов: path.jpg → .jpeg → .png → .webp (если у path есть расширение — берём как есть)
 const IMG_EXTS = ['webp', 'jpg', 'jpeg', 'png'];
 function loadImage(img, path, onFail) {
@@ -397,6 +405,14 @@ function cardStep(tr) {
 
 const lightbox = document.getElementById('lightbox');
 const lbImg = document.getElementById('lbImg');
+const lbScroll = lbImg.parentElement;
+lbImg.addEventListener('load', () => lbScroll.classList.remove('is-skeleton'));
+lbImg.addEventListener('error', () => lbScroll.classList.remove('is-skeleton'));
+// пока открывается большая картинка — мерцающая плашка (если этот файл уже показан, плашка не нужна)
+function setLbSrc(src) {
+  if (lbImg.getAttribute('src') !== src) lbScroll.classList.add('is-skeleton');
+  lbImg.src = src;
+}
 const PLUS = '<svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 1.5V10.5M1.5 6H10.5" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/></svg>';
 const galleryUpdaters = [];
 
@@ -601,6 +617,7 @@ function buildSeries(el, slides, ratio, cover) {
       d.appendChild(v);
     } else {
       const img = document.createElement('img');
+      skeleton(d, img);
       img.src = sl.src; img.alt = '';
       d.appendChild(img);
     }
@@ -762,6 +779,7 @@ function initGallery(root) {
     if (!isCarousel) el.style.setProperty('--ar', `${w} / ${h}`);
     const img = document.createElement('img');
     img.alt = '';
+    skeleton(el, img);
     const open = () => openLightbox(img.src, openW, openPh, label);
     if (!isCarousel) el.addEventListener('click', open);
     el.append(img, makePlus(open));
@@ -773,6 +791,12 @@ function initGallery(root) {
 
   let total = 0, n = 1;
   const BATCH = 10, MAX = 1000;
+  // пока ищем файлы — сразу показываем плитки-скелетоны, чтобы было видно: сейчас появятся картинки
+  const tmp = [];
+  if (!cfg.files) for (let i = 0; i < Math.min(cfg.placeholders || 3, 4); i++) {
+    const t = make('', i); tmp.push(t.el); box.appendChild(t.el);
+  }
+  const dropTmp = () => tmp.splice(0).forEach(t => t.remove());
   function finish() {
     if (total === 0) {                       // папка пуста — показываем заглушки нужного размера
       for (let i = 1; i <= cfg.placeholders; i++) {
@@ -795,12 +819,35 @@ function initGallery(root) {
       it.img.addEventListener('load', () => res(true), { once: true });
       loadImage(it.img, it.path, () => res(false));
     }))).then(oks => {
+      dropTmp();
       let found = 0;
       items.forEach((it, k) => { if (oks[k]) { it.el.hidden = false; found++; } else it.el.remove(); });
       total += found; n += BATCH;
       update();
       if (found > 0 && n < MAX) batch(); else finish();
     });
+  }
+
+  // быстрый вариант: сначала лёгкой проверкой (HEAD) находим файлы, затем сразу показываем все карточки со скелетонами;
+  // сами картинки грузятся по мере прокрутки (loading=lazy), поэтому скрытые вкладки ничего не качают
+  async function batchFast() {
+    let go = true;
+    while (go) {
+      const res = await Promise.all(Array.from({ length: BATCH }, (_, k) => probeLight(`${cfg.dir}/${pad2(n + k)}`, false)));
+      dropTmp();
+      let found = 0;
+      res.forEach((f, k) => {
+        if (!f) return;
+        const it = make(f.src, n + k - 1);
+        it.img.loading = 'lazy'; it.img.decoding = 'async';
+        it.img.addEventListener('error', () => it.el.classList.remove('is-skeleton'), { once: true });
+        it.img.src = f.src;
+        box.appendChild(it.el); found++;
+      });
+      total += found; n += BATCH; update();
+      go = found > 0 && n < MAX;
+    }
+    finish();
   }
 
   if (cfg.files) {                           // ручной список файлов
@@ -810,7 +857,8 @@ function initGallery(root) {
       box.appendChild(it.el); total++;
     });
     update();
-  } else batch();
+  } else if (FAST) batchFast();
+  else batch();
 }
 
 // ленты превью адвент-календарей — тоже со стрелками
@@ -822,9 +870,11 @@ document.querySelectorAll('[data-strip]').forEach(root => {
 // превью адвент-календарей и фото «О себе»: <img data-base="путь/без/расширения">
 document.querySelectorAll('img[data-base]').forEach(img => {
   const ph = img.dataset.ph ? img.dataset.ph.split('x').map(Number) : null;
+  const sk = img.closest('.preview__img, .about__photo');
+  skeleton(sk, img);
   loadImage(img, img.dataset.base, () => {
     if (ph) img.src = placeholder(ph[0], ph[1], `${ph[0]} × ${ph[1]}`, true);
-    else img.style.display = 'none';
+    else { img.style.display = 'none'; if (sk) sk.classList.remove('is-skeleton'); }
   });
 });
 
@@ -878,7 +928,7 @@ function openLightbox(src, width, phSize, i) {
   lightbox.querySelector('.lightbox__frame').style.width = `min(${width}px, 100%)`;
   const missing = src.startsWith('data:');
   lbImg.onerror = () => { lbImg.onerror = null; lbImg.src = placeholder(phSize[0], phSize[1], `${width} px · ${String(i + 1).padStart(2, '0')}`); };
-  lbImg.src = missing ? placeholder(phSize[0], phSize[1], `${width} px · ${String(i + 1).padStart(2, '0')}`) : src;
+  setLbSrc(missing ? placeholder(phSize[0], phSize[1], `${width} px · ${String(i + 1).padStart(2, '0')}`) : src);
   lightbox.hidden = false;
   document.body.classList.add('is-locked');
   document.querySelector('.lightbox__scroll').scrollTop = 0;
@@ -898,11 +948,11 @@ function showSlide(i) {
   sizeFrame(sl.r);
   lbImg.onerror = null;
   if (sl.type === 'video') {
-    lbImg.hidden = true; lbVideo.hidden = false;
+    lbImg.hidden = true; lbVideo.hidden = false; lbScroll.classList.remove('is-skeleton');
     lbVideo.src = sl.src; lbVideo.play().catch(() => {});
   } else {
     lbVideo.pause(); lbVideo.hidden = true; lbImg.hidden = false;
-    lbImg.src = sl.src;
+    setLbSrc(sl.src);
   }
   lbCount.textContent = `${st.i + 1} / ${st.slides.length}`;
 }
