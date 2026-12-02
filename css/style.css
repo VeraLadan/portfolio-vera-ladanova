@@ -672,3 +672,8 @@ html[data-theme="dark"] .hs-tag.t2{--tg:#ECECF2}
   100%{opacity:1;transform:translate(0,0);filter:none}
 }
 @media (prefers-reduced-motion:reduce){.hs-tag.is-glitch .in,.hs-tag.fx-term .in::after{animation:none!important}}
+
+/* ===== Серия: одна линия за обложкой вместо картинки-подложки ===== */
+.series__slide--next{opacity:1;background:transparent;border:1px solid var(--frame)}
+.series__slide--next img,
+.series__slide--next video{display:none}
